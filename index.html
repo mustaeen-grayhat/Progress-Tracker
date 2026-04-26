@@ -1,0 +1,654 @@
+<script>
+  (function() {
+    var saved = localStorage.getItem("dash_auth");
+    if (saved !== "Alinamiko1203") {
+      var pwd = prompt("🔒 Enter password:");
+      if (pwd !== "Alimiko1203") {
+        document.body.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:100vh;background:#150303;color:#f5c518;font-size:1.1rem;font-family:sans-serif;">❌ Wrong password. Refresh to try again.</div>';
+        return;
+      }
+      localStorage.setItem("dash_auth", pwd);
+    }
+  })();
+</script>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Seneca Dashboard – Summer 2026</title>
+  <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: #150303; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; color: #e7e7e7; overflow: hidden; }
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.12); border-radius: 99px; }
+    select, input, textarea, button { font-family: inherit; }
+    option { background: #1c0606; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  <script type="text/babel">
+    const { useState, useEffect } = React;
+
+    const COURSES = [
+      { id:"CSN405", code:"CSN 405", name:"Wireless Networks",
+        color:"#ef4444", bg:"rgba(239,68,68,0.1)", border:"rgba(239,68,68,0.28)",
+        schedule:[{day:"Wednesday",start:"10:45 AM",end:"12:30 PM"},{day:"Thursday",start:"1:30 PM",end:"3:15 PM"},{day:"Friday",start:"2:00 PM",end:"3:15 PM"}] },
+      { id:"MST400", code:"MST 400", name:"MS Cloud Administration",
+        color:"#eab308", bg:"rgba(234,179,8,0.1)", border:"rgba(234,179,8,0.28)",
+        schedule:[{day:"Monday",start:"8:00 AM",end:"9:45 AM"},{day:"Friday",start:"12:35 PM",end:"2:20 PM"}] },
+      { id:"OPS445", code:"OPS 445", name:"Open System Administration",
+        color:"#a855f7", bg:"rgba(168,85,247,0.1)", border:"rgba(168,85,247,0.28)",
+        schedule:[{day:"Monday",start:"3:20 PM",end:"5:05 PM"},{day:"Friday",start:"2:25 PM",end:"4:10 PM"}] },
+      { id:"WTP100", code:"WTP 100", name:"Work Term Preparation",
+        color:"#f97316", bg:"rgba(249,115,22,0.1)", border:"rgba(249,115,22,0.28)",
+        schedule:[{day:"Monday",start:"2:00 PM",end:"3:15 PM"}] },
+      { id:"CSP450", code:"CSP 450", name:"Computer Systems Projects",
+        color:"#14b8a6", bg:"rgba(20,184,166,0.1)", border:"rgba(20,184,166,0.28)",
+        schedule:[{day:"Wednesday",start:"8:00 AM",end:"9:45 AM"},{day:"Thursday",start:"12:35 PM",end:"1:50 PM"}] },
+      { id:"EAC594", code:"EAC 594", name:"Business Communication",
+        color:"#ec4899", bg:"rgba(236,72,153,0.1)", border:"rgba(236,72,153,0.28)",
+        schedule:[{day:"Wednesday",start:"1:30 PM",end:"3:15 PM"}] },
+    ];
+
+    const PRIORITIES = ["Low","Medium","High","Urgent"];
+    const STATUSES   = ["Not Started","In Progress","Submitted","Completed"];
+    const TYPES      = ["Assignment","Lab","Test","Exam","Quiz","Project","Other"];
+
+    // Priority colors — keep green/yellow/orange/red for clear meaning
+    const P_CLR = { Low:"#22c55e", Medium:"#eab308", High:"#f97316", Urgent:"#ef4444" };
+    const P_BG  = { Low:"rgba(34,197,94,0.12)", Medium:"rgba(234,179,8,0.12)", High:"rgba(249,115,22,0.12)", Urgent:"rgba(239,68,68,0.12)" };
+
+    // Status colors — gold & red theme
+    const S_CLR = { "Not Started":"#9ca3af", "In Progress":"#d4a017", "Submitted":"#e6a817", "Completed":"#f5c518" };
+    const S_BG  = { "Not Started":"rgba(156,163,175,0.1)", "In Progress":"rgba(212,160,23,0.1)", "Submitted":"rgba(230,168,23,0.1)", "Completed":"rgba(245,197,24,0.1)" };
+
+    const T_ICO = { Assignment:"📝",Lab:"🧪",Test:"📋",Exam:"🎯",Quiz:"❓",Project:"🏗️",Other:"📌" };
+
+    const gid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+
+    const mkTasks = () => [
+      {id:gid(),courseId:"CSN405",type:"Lab",title:"Lab 1 – Wireless Standards Review",dueDate:"2026-05-14",priority:"Medium",status:"Completed",notes:""},
+      {id:gid(),courseId:"CSN405",type:"Lab",title:"Lab 2 – WPA3 Configuration",dueDate:"2026-05-21",priority:"High",status:"Not Started",notes:""},
+      {id:gid(),courseId:"CSN405",type:"Assignment",title:"Assignment 1 – RF Propagation Analysis",dueDate:"2026-06-05",priority:"Medium",status:"Not Started",notes:""},
+      {id:gid(),courseId:"CSN405",type:"Test",title:"Quiz 1 – IEEE 802.11 Standards",dueDate:"2026-05-16",priority:"High",status:"Completed",notes:""},
+      {id:gid(),courseId:"CSN405",type:"Test",title:"Midterm Exam",dueDate:"2026-06-19",priority:"Urgent",status:"Not Started",notes:""},
+      {id:gid(),courseId:"MST400",type:"Lab",title:"Lab 1 – Azure Tenant Setup",dueDate:"2026-05-13",priority:"High",status:"Completed",notes:""},
+      {id:gid(),courseId:"MST400",type:"Lab",title:"Lab 2 – Entra ID Configuration",dueDate:"2026-05-20",priority:"High",status:"In Progress",notes:""},
+      {id:gid(),courseId:"MST400",type:"Lab",title:"Lab 3 – Azure Policy & RBAC",dueDate:"2026-06-03",priority:"High",status:"Not Started",notes:""},
+      {id:gid(),courseId:"MST400",type:"Assignment",title:"Assignment 1 – Cloud Architecture Design",dueDate:"2026-06-10",priority:"Medium",status:"Not Started",notes:""},
+      {id:gid(),courseId:"MST400",type:"Test",title:"Midterm Exam",dueDate:"2026-06-15",priority:"Urgent",status:"Not Started",notes:""},
+      {id:gid(),courseId:"OPS445",type:"Lab",title:"Lab 1 – Python Scripting Basics",dueDate:"2026-05-12",priority:"Medium",status:"Completed",notes:""},
+      {id:gid(),courseId:"OPS445",type:"Lab",title:"Lab 2 – Bash Automation Scripts",dueDate:"2026-05-19",priority:"High",status:"In Progress",notes:""},
+      {id:gid(),courseId:"OPS445",type:"Lab",title:"Lab 3 – Cron Jobs & Task Scheduling",dueDate:"2026-06-02",priority:"High",status:"Not Started",notes:""},
+      {id:gid(),courseId:"OPS445",type:"Assignment",title:"Assignment 1 – Shell Script Project",dueDate:"2026-06-08",priority:"High",status:"Not Started",notes:""},
+      {id:gid(),courseId:"OPS445",type:"Test",title:"Quiz 1 – Linux Commands",dueDate:"2026-05-18",priority:"Medium",status:"Completed",notes:""},
+      {id:gid(),courseId:"WTP100",type:"Assignment",title:"Resume Draft Submission",dueDate:"2026-05-25",priority:"High",status:"In Progress",notes:"Polished resume for job applications"},
+      {id:gid(),courseId:"WTP100",type:"Assignment",title:"Cover Letter Workshop",dueDate:"2026-06-01",priority:"Medium",status:"Not Started",notes:""},
+      {id:gid(),courseId:"WTP100",type:"Assignment",title:"LinkedIn Profile Review",dueDate:"2026-06-08",priority:"Low",status:"Not Started",notes:""},
+      {id:gid(),courseId:"WTP100",type:"Assignment",title:"Mock Interview Prep",dueDate:"2026-06-22",priority:"High",status:"Not Started",notes:""},
+      {id:gid(),courseId:"CSP450",type:"Project",title:"Milestone 1 – Project Proposal",dueDate:"2026-05-20",priority:"Urgent",status:"In Progress",notes:"Group project proposal document"},
+      {id:gid(),courseId:"CSP450",type:"Project",title:"Milestone 2 – Network Topology Design",dueDate:"2026-06-03",priority:"High",status:"Not Started",notes:""},
+      {id:gid(),courseId:"CSP450",type:"Project",title:"Milestone 3 – Server Deployment",dueDate:"2026-06-24",priority:"High",status:"Not Started",notes:""},
+      {id:gid(),courseId:"CSP450",type:"Assignment",title:"Project Documentation Draft",dueDate:"2026-06-17",priority:"Medium",status:"Not Started",notes:""},
+      {id:gid(),courseId:"EAC594",type:"Assignment",title:"Business Email Assignment",dueDate:"2026-05-20",priority:"Medium",status:"Completed",notes:""},
+      {id:gid(),courseId:"EAC594",type:"Assignment",title:"Presentation Slides Draft",dueDate:"2026-06-03",priority:"High",status:"Not Started",notes:""},
+      {id:gid(),courseId:"EAC594",type:"Test",title:"Quiz 1 – Business Writing",dueDate:"2026-05-27",priority:"Medium",status:"Not Started",notes:""},
+      {id:gid(),courseId:"EAC594",type:"Assignment",title:"Final Presentation",dueDate:"2026-07-01",priority:"Urgent",status:"Not Started",notes:""},
+    ];
+
+    const todayStr = () => new Date().toISOString().split("T")[0];
+    const daysLeft = d => Math.ceil((new Date(d) - new Date(todayStr())) / 86400000);
+    const fmtDate  = d => d ? new Date(d+"T12:00").toLocaleDateString("en-CA",{month:"short",day:"numeric"}) : "–";
+    const todayDow = () => ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"][new Date().getDay()];
+    const lsGet = (k,fb) => { try { const v=localStorage.getItem(k); return v?JSON.parse(v):fb; } catch { return fb; } };
+    const lsSet = (k,v) => { try { localStorage.setItem(k,JSON.stringify(v)); } catch {} };
+
+    // ── CHIP ──
+    const Chip = ({text,color,bg}) => (
+      <span style={{color,background:bg,border:`1px solid ${color}35`,fontSize:"0.65rem",fontWeight:700,padding:"2px 7px",borderRadius:99,whiteSpace:"nowrap"}}>{text}</span>
+    );
+
+    // ── PROGRESS BAR ──
+    const Bar = ({pct,color,h=6}) => (
+      <div style={{background:"rgba(255,255,255,0.07)",borderRadius:99,height:h,overflow:"hidden"}}>
+        <div style={{width:`${Math.min(Math.max(pct,0),100)}%`,height:"100%",background:color,borderRadius:99,transition:"width 0.45s ease"}} />
+      </div>
+    );
+
+    // ── MODAL ──
+    function Modal({m,onClose,onSave}) {
+      const [f,setF] = useState(m.task||{courseId:m.courseId||COURSES[0].id,type:"Assignment",title:"",dueDate:"",priority:"Medium",status:"Not Started",notes:""});
+      const set = (k,v) => setF(p=>({...p,[k]:v}));
+      const isEdit = m.mode==="edit";
+      const iS = {width:"100%",background:"#150303",border:"1px solid rgba(255,200,100,0.15)",borderRadius:8,padding:"0.45rem 0.75rem",color:"#e5e7eb",fontSize:"0.875rem",boxSizing:"border-box"};
+      const lbl = {color:"#a37820",fontSize:"0.72rem",display:"block",marginBottom:4,fontWeight:600,textTransform:"uppercase",letterSpacing:"0.05em"};
+      return (
+        <div style={{position:"fixed",inset:0,background:"rgba(0,0,0,0.82)",zIndex:999,display:"flex",alignItems:"center",justifyContent:"center",padding:16}}
+             onClick={e=>e.target===e.currentTarget&&onClose()}>
+          <div style={{background:"#1e0808",border:"1px solid rgba(212,160,23,0.2)",borderRadius:16,width:"100%",maxWidth:480,maxHeight:"90vh",overflow:"auto",boxShadow:"0 30px 70px rgba(0,0,0,0.7)"}}>
+            <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",padding:"1.1rem 1.4rem",borderBottom:"1px solid rgba(212,160,23,0.15)"}}>
+              <h3 style={{color:"#f5c518",fontWeight:700,fontSize:"1rem"}}>{isEdit?"✏️ Edit Task":"➕ New Task"}</h3>
+              <button onClick={onClose} style={{background:"none",border:"none",color:"#6b7280",fontSize:"1.4rem",cursor:"pointer",lineHeight:1}}>×</button>
+            </div>
+            <div style={{padding:"1.2rem 1.4rem",display:"flex",flexDirection:"column",gap:"0.85rem"}}>
+              {!m.courseId&&<div><label style={lbl}>Course</label>
+                <select value={f.courseId} onChange={e=>set("courseId",e.target.value)} style={iS}>
+                  {COURSES.map(c=><option key={c.id} value={c.id}>{c.code} – {c.name}</option>)}
+                </select></div>}
+              <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"0.75rem"}}>
+                <div><label style={lbl}>Type</label>
+                  <select value={f.type} onChange={e=>set("type",e.target.value)} style={iS}>{TYPES.map(t=><option key={t}>{t}</option>)}</select></div>
+                <div><label style={lbl}>Due Date</label>
+                  <input type="date" value={f.dueDate} onChange={e=>set("dueDate",e.target.value)} style={{...iS,colorScheme:"dark"}} /></div>
+              </div>
+              <div><label style={lbl}>Title *</label>
+                <input value={f.title} onChange={e=>set("title",e.target.value)} placeholder="Task title..." style={iS} /></div>
+              <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"0.75rem"}}>
+                <div><label style={lbl}>Priority</label>
+                  <select value={f.priority} onChange={e=>set("priority",e.target.value)} style={iS}>{PRIORITIES.map(p=><option key={p}>{p}</option>)}</select></div>
+                <div><label style={lbl}>Status</label>
+                  <select value={f.status} onChange={e=>set("status",e.target.value)} style={iS}>{STATUSES.map(s=><option key={s}>{s}</option>)}</select></div>
+              </div>
+              <div><label style={lbl}>Notes</label>
+                <textarea value={f.notes} onChange={e=>set("notes",e.target.value)} rows={3} placeholder="Optional notes..." style={{...iS,resize:"vertical",fontFamily:"inherit"}} /></div>
+              <div style={{display:"flex",gap:8,justifyContent:"flex-end",paddingTop:4}}>
+                <button onClick={onClose} style={{background:"rgba(255,255,255,0.05)",border:"1px solid rgba(255,255,255,0.1)",color:"#9ca3af",padding:"0.45rem 1.1rem",borderRadius:8,cursor:"pointer",fontWeight:500,fontSize:"0.875rem"}}>Cancel</button>
+                <button onClick={()=>{if(!f.title.trim())return;onSave({...f,id:f.id||gid()});onClose();}}
+                  style={{background:"linear-gradient(135deg,#dc2626,#991b1b)",border:"none",color:"#fff",padding:"0.45rem 1.25rem",borderRadius:8,cursor:"pointer",fontWeight:700,fontSize:"0.875rem"}}>
+                  {isEdit?"Save Changes":"Add Task"}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // ── TASK ROW ──
+    function TaskRow({task,onToggle,onEdit,onDelete,showCourse=true}) {
+      const c    = COURSES.find(x=>x.id===task.courseId);
+      const d    = task.dueDate?daysLeft(task.dueDate):null;
+      const done = task.status==="Completed";
+      const ov   = d!==null&&d<0&&!done;
+      return (
+        <div style={{display:"flex",alignItems:"flex-start",gap:10,padding:"0.7rem 0.85rem",background:"rgba(255,180,50,0.03)",borderRadius:10,border:"1px solid rgba(212,160,23,0.1)",marginBottom:6,opacity:done?0.6:1}}>
+          <button onClick={onToggle} style={{marginTop:1,width:18,height:18,borderRadius:5,border:`2px solid ${done?"#f5c518":"rgba(212,160,23,0.25)"}`,background:done?"#f5c518":"transparent",cursor:"pointer",flexShrink:0,display:"flex",alignItems:"center",justifyContent:"center",color:"#000",fontSize:10,fontWeight:900}}>
+            {done&&"✓"}
+          </button>
+          <div style={{flex:1,minWidth:0}}>
+            <div style={{color:done?"#6b5020":"#e5e7eb",fontWeight:done?400:500,fontSize:"0.875rem",textDecoration:done?"line-through":"none",marginBottom:5}}>
+              {T_ICO[task.type]||"📌"} {task.title}
+            </div>
+            <div style={{display:"flex",flexWrap:"wrap",gap:4,alignItems:"center"}}>
+              <Chip text={task.type} color="#9ca3af" bg="rgba(107,114,128,0.1)" />
+              <Chip text={task.priority} color={P_CLR[task.priority]} bg={P_BG[task.priority]} />
+              <Chip text={task.status} color={S_CLR[task.status]} bg={S_BG[task.status]} />
+              {task.dueDate&&<span style={{fontSize:"0.7rem",color:ov?"#ef4444":d<=1?"#f97316":d<=5?"#d4a017":"#6b7280",fontWeight:600}}>
+                {ov?`⚠ ${Math.abs(d)}d overdue`:d===0?"⚡ Today":d===1?"Tomorrow":fmtDate(task.dueDate)}
+              </span>}
+              {showCourse&&c&&<span style={{fontSize:"0.68rem",color:c.color,background:c.bg,border:`1px solid ${c.border}`,padding:"1px 7px",borderRadius:99,fontWeight:700}}>{c.code}</span>}
+            </div>
+            {task.notes&&<p style={{color:"#6b5020",fontSize:"0.73rem",marginTop:4,lineHeight:1.4}}>{task.notes}</p>}
+          </div>
+          <div style={{display:"flex",gap:4,flexShrink:0,marginTop:1}}>
+            <button onClick={onEdit} style={{background:"rgba(212,160,23,0.1)",border:"1px solid rgba(212,160,23,0.25)",color:"#d4a017",borderRadius:6,padding:"3px 8px",cursor:"pointer",fontSize:"0.7rem",fontWeight:600}}>Edit</button>
+            <button onClick={onDelete} style={{background:"rgba(220,38,38,0.1)",border:"1px solid rgba(220,38,38,0.25)",color:"#f87171",borderRadius:6,padding:"3px 8px",cursor:"pointer",fontSize:"0.7rem",fontWeight:600}}>Del</button>
+          </div>
+        </div>
+      );
+    }
+
+    // ── COURSE VIEW ──
+    function CourseView({courseId,tasks,toggleTask,deleteTask,setModal,courseNotes,setCourseNotes,instructors,setInstructors}) {
+      const course = COURSES.find(c=>c.id===courseId);
+      const [tab,setTab]             = useState("All");
+      const [showNotes,setShowNotes] = useState(false);
+      const [noteVal,setNoteVal]     = useState("");
+      const [instrVal,setInstrVal]   = useState("");
+
+      useEffect(()=>{setNoteVal(courseNotes[courseId]||"");setInstrVal(instructors[courseId]||"");setTab("All");setShowNotes(false);},[courseId]);
+
+      if(!course) return null;
+      const ct   = tasks.filter(t=>t.courseId===courseId);
+      const disp = tab==="All"?ct:ct.filter(t=>t.type===tab);
+      const cp   = ct.length?Math.round(ct.filter(t=>t.status==="Completed").length/ct.length*100):0;
+      const tabs = ["All","Assignment","Lab","Test","Exam","Quiz","Project","Other"];
+      const iS   = {background:"rgba(0,0,0,0.3)",border:"1px solid rgba(212,160,23,0.12)",borderRadius:6,padding:"4px 10px",color:"#e5e7eb",fontSize:"0.8rem",fontFamily:"inherit"};
+
+      return (
+        <div style={{padding:"1.5rem 1.75rem",maxWidth:880}}>
+          <div style={{background:course.bg,border:`1px solid ${course.border}`,borderRadius:16,padding:"1.4rem",marginBottom:"1.1rem"}}>
+            <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",flexWrap:"wrap",gap:12,marginBottom:12}}>
+              <div>
+                <div style={{color:course.color,fontWeight:900,fontSize:"1.7rem",lineHeight:1,marginBottom:4}}>{course.code}</div>
+                <div style={{color:"#f3f4f6",fontSize:"0.93rem",fontWeight:500,marginBottom:10}}>{course.name}</div>
+                <div style={{display:"flex",flexWrap:"wrap",gap:6}}>
+                  {course.schedule.map((s,i)=>(
+                    <span key={i} style={{background:"rgba(0,0,0,0.3)",border:`1px solid ${course.color}40`,color:course.color,fontSize:"0.73rem",padding:"3px 10px",borderRadius:20,fontWeight:600}}>
+                      {s.day} · {s.start} – {s.end}
+                    </span>
+                  ))}
+                </div>
+              </div>
+              <div style={{textAlign:"center"}}>
+                <div style={{color:course.color,fontSize:"2.6rem",fontWeight:900,lineHeight:1}}>{cp}<span style={{fontSize:"1.1rem"}}>%</span></div>
+                <div style={{color:"#a37820",fontSize:"0.68rem",marginTop:2,fontWeight:600,textTransform:"uppercase",letterSpacing:"0.05em"}}>Complete</div>
+              </div>
+            </div>
+            <Bar pct={cp} color={course.color} h={8} />
+            <div style={{marginTop:10,display:"flex",alignItems:"center",gap:8}}>
+              <span style={{color:"#a37820",fontSize:"0.78rem",flexShrink:0,fontWeight:500}}>Instructor:</span>
+              <input value={instrVal} onChange={e=>setInstrVal(e.target.value)}
+                onBlur={()=>setInstructors(p=>({...p,[courseId]:instrVal}))}
+                placeholder="Enter instructor name..." style={{...iS,flex:1,maxWidth:280}} />
+            </div>
+          </div>
+
+          <div style={{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:"0.6rem",marginBottom:"1.1rem"}}>
+            {[["Total",ct.length,"#c9972a"],["Done",ct.filter(t=>t.status==="Completed").length,"#f5c518"],
+              ["Active",ct.filter(t=>t.status==="In Progress").length,"#d4a017"],["Pending",ct.filter(t=>t.status==="Not Started").length,"#e6a817"]
+            ].map(([l,v,c])=>(
+              <div key={l} style={{background:"#1c0606",border:"1px solid rgba(212,160,23,0.12)",borderRadius:10,padding:"0.7rem",textAlign:"center"}}>
+                <div style={{color:c,fontWeight:800,fontSize:"1.6rem",lineHeight:1}}>{v}</div>
+                <div style={{color:"#7a4a10",fontSize:"0.68rem",marginTop:2,fontWeight:600}}>{l}</div>
+              </div>
+            ))}
+          </div>
+
+          <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",flexWrap:"wrap",gap:8,marginBottom:"0.85rem"}}>
+            <div style={{display:"flex",gap:4,flexWrap:"wrap"}}>
+              {tabs.map(t=>{
+                const cnt=t==="All"?ct.length:ct.filter(x=>x.type===t).length;
+                const on=tab===t;
+                return (
+                  <button key={t} onClick={()=>setTab(t)}
+                    style={{background:on?course.bg:"rgba(255,255,255,0.03)",border:`1px solid ${on?course.border:"rgba(212,160,23,0.1)"}`,
+                      color:on?course.color:"#7a4a10",padding:"4px 11px",borderRadius:20,cursor:"pointer",fontSize:"0.76rem",fontWeight:on?700:400}}>
+                    {t} ({cnt})
+                  </button>
+                );
+              })}
+            </div>
+            <div style={{display:"flex",gap:6}}>
+              <button onClick={()=>setShowNotes(s=>!s)}
+                style={{background:"rgba(212,160,23,0.06)",border:"1px solid rgba(212,160,23,0.15)",color:"#a37820",padding:"5px 11px",borderRadius:8,cursor:"pointer",fontSize:"0.76rem"}}>
+                {showNotes?"Hide Notes":"📝 Notes"}
+              </button>
+              <button onClick={()=>setModal({mode:"add",courseId,task:null})}
+                style={{background:course.color,border:"none",color:courseId==="MST400"?"#000":"#fff",padding:"5px 14px",borderRadius:8,cursor:"pointer",fontWeight:700,fontSize:"0.76rem"}}>
+                + Add Task
+              </button>
+            </div>
+          </div>
+
+          {showNotes&&(
+            <div style={{background:"#1c0606",border:"1px solid rgba(212,160,23,0.12)",borderRadius:12,padding:"1rem",marginBottom:"0.9rem"}}>
+              <div style={{color:"#a37820",fontWeight:700,fontSize:"0.7rem",marginBottom:6,textTransform:"uppercase",letterSpacing:"0.06em"}}>📝 Course Notes</div>
+              <textarea value={noteVal} onChange={e=>setNoteVal(e.target.value)}
+                onBlur={()=>setCourseNotes(p=>({...p,[courseId]:noteVal}))}
+                placeholder="Add study notes, key formulas, reminders, or tips here..."
+                rows={5}
+                style={{width:"100%",background:"#150303",border:"1px solid rgba(212,160,23,0.1)",borderRadius:8,padding:"0.6rem 0.75rem",color:"#d1d5db",fontSize:"0.84rem",resize:"vertical",fontFamily:"inherit",lineHeight:1.6}} />
+            </div>
+          )}
+
+          {disp.length===0?(
+            <div style={{textAlign:"center",padding:"2.5rem",background:"#1c0606",borderRadius:12,border:"1px dashed rgba(212,160,23,0.15)"}}>
+              <div style={{fontSize:34,marginBottom:8}}>📭</div>
+              <div style={{color:"#7a4a10",marginBottom:12,fontSize:"0.9rem"}}>No {tab==="All"?"tasks":tab+"s"} yet.</div>
+              <button onClick={()=>setModal({mode:"add",courseId,task:null})}
+                style={{background:course.color,border:"none",color:courseId==="MST400"?"#000":"#fff",padding:"0.5rem 1.25rem",borderRadius:8,cursor:"pointer",fontWeight:700,fontSize:"0.84rem"}}>
+                Add First Task
+              </button>
+            </div>
+          ):disp.map(t=>(
+            <TaskRow key={t.id} task={t} showCourse={false}
+              onToggle={()=>toggleTask(t.id)}
+              onEdit={()=>setModal({mode:"edit",courseId:t.courseId,task:t})}
+              onDelete={()=>deleteTask(t.id)} />
+          ))}
+        </div>
+      );
+    }
+
+    // ── MAIN APP ──
+    function App() {
+      const [tasks,       setTasks]       = useState(()=>lsGet("s26_tasks",mkTasks()));
+      const [courseNotes, setCourseNotes] = useState(()=>lsGet("s26_notes",{}));
+      const [instructors, setInstructors] = useState(()=>lsGet("s26_inst",{}));
+      const [view,        setView]        = useState("dashboard");
+      const [modal,       setModal]       = useState(null);
+      const [search,      setSearch]      = useState("");
+      const [fStatus,     setFStatus]     = useState("All");
+      const [fType,       setFType]       = useState("All");
+      const [fPriority,   setFPriority]   = useState("All");
+      const [fCourse,     setFCourse]     = useState("All");
+      const [collapsed,   setCollapsed]   = useState(false);
+
+      useEffect(()=>lsSet("s26_tasks",tasks),[tasks]);
+      useEffect(()=>lsSet("s26_notes",courseNotes),[courseNotes]);
+      useEffect(()=>lsSet("s26_inst",instructors),[instructors]);
+
+      const addTask    = t  => setTasks(p=>[...p,t]);
+      const updateTask = t  => setTasks(p=>p.map(x=>x.id===t.id?t:x));
+      const deleteTask = id => setTasks(p=>p.filter(x=>x.id!==id));
+      const toggleTask = id => setTasks(p=>p.map(x=>x.id===id?{...x,status:x.status==="Completed"?"Not Started":"Completed"}:x));
+
+      const done = tasks.filter(t=>t.status==="Completed").length;
+      const pend = tasks.filter(t=>t.status!=="Completed").length;
+      const pct  = tasks.length?Math.round(done/tasks.length*100):0;
+      const getCp = id=>{const ct=tasks.filter(t=>t.courseId===id);return ct.length?Math.round(ct.filter(t=>t.status==="Completed").length/ct.length*100):0;};
+
+      const upcoming = tasks.filter(t=>t.status!=="Completed"&&t.dueDate).sort((a,b)=>a.dueDate.localeCompare(b.dueDate)).slice(0,9);
+      const todayCls = COURSES.flatMap(c=>c.schedule.filter(s=>s.day===todayDow()).map(s=>({...s,course:c}))).sort((a,b)=>a.start.localeCompare(b.start));
+
+      const filtered = tasks.filter(t=>{
+        if(fCourse!=="All"&&t.courseId!==fCourse)return false;
+        if(fStatus!=="All"&&t.status!==fStatus)return false;
+        if(fType!=="All"&&t.type!==fType)return false;
+        if(fPriority!=="All"&&t.priority!==fPriority)return false;
+        if(search&&!t.title.toLowerCase().includes(search.toLowerCase()))return false;
+        return true;
+      });
+
+      // ── DASHBOARD ──
+      const Dashboard = () => {
+        const hr    = new Date().getHours();
+        const greet = hr<12?"Morning ☀️":hr<17?"Afternoon 🌤️":"Evening 🌙";
+        const priority = tasks.filter(t=>["Urgent","High"].includes(t.priority)&&t.status!=="Completed")
+          .sort((a,b)=>{const o={Urgent:0,High:1};return(o[a.priority]??2)-(o[b.priority]??2)||(a.dueDate||"9").localeCompare(b.dueDate||"9");}).slice(0,6);
+
+        // Shared card style
+        const card = {background:"#1c0606",border:"1px solid rgba(212,160,23,0.12)",borderRadius:13};
+
+        return (
+          <div style={{padding:"1.5rem 1.75rem",maxWidth:1140}}>
+            <div style={{marginBottom:"1.4rem"}}>
+              <h1 style={{color:"#f5c518",fontSize:"1.55rem",fontWeight:800,marginBottom:4}}>Good {greet}, Lil Princess 🫡💕</h1>
+              <p style={{color:"#7a4a10",fontSize:"0.82rem"}}>{new Date().toLocaleDateString("en-CA",{weekday:"long",year:"numeric",month:"long",day:"numeric"})} · Seneca Polytechnic · Summer 2026</p>
+            </div>
+
+            {/* Stat cards */}
+            <div style={{display:"grid",gridTemplateColumns:"repeat(5,1fr)",gap:"0.85rem",marginBottom:"1.2rem"}}>
+              {[{l:"Courses",v:COURSES.length,ic:"🎓",c:"#f5c518"},
+                {l:"Pending",v:pend,ic:"⏳",c:"#d4a017"},
+                {l:"Completed",v:done,ic:"✅",c:"#f5c518"},
+                {l:"Due Soon",v:tasks.filter(t=>t.status!=="Completed"&&t.dueDate&&daysLeft(t.dueDate)>=0&&daysLeft(t.dueDate)<=7).length,ic:"🔔",c:"#e6a817"},
+                {l:"Progress",v:`${pct}%`,ic:"📊",c:"#c9972a"},
+              ].map(s=>(
+                <div key={s.l} style={{...card,padding:"1rem 0.85rem"}}>
+                  <div style={{fontSize:20,marginBottom:6}}>{s.ic}</div>
+                  <div style={{color:s.c,fontSize:"1.8rem",fontWeight:800,lineHeight:1}}>{s.v}</div>
+                  <div style={{color:"#7a4a10",fontSize:"0.7rem",marginTop:4,fontWeight:600}}>{s.l}</div>
+                </div>
+              ))}
+            </div>
+
+            {/* Semester bar */}
+            <div style={{...card,padding:"1rem 1.2rem",marginBottom:"1.2rem"}}>
+              <div style={{display:"flex",justifyContent:"space-between",marginBottom:8}}>
+                <span style={{color:"#d1d5db",fontWeight:600,fontSize:"0.88rem"}}>Semester Completion</span>
+                <span style={{color:"#f5c518",fontWeight:800}}>{pct}% · {done}/{tasks.length} tasks</span>
+              </div>
+              <Bar pct={pct} color="linear-gradient(90deg,#dc2626,#d4a017)" h={10} />
+            </div>
+
+            <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"1.1rem",marginBottom:"1.2rem"}}>
+              {/* Today */}
+              <div style={{...card,padding:"1rem 1.2rem"}}>
+                <div style={{color:"#d4a017",fontWeight:700,fontSize:"0.88rem",marginBottom:10}}>📅 Today — {todayDow()}</div>
+                {todayCls.length===0
+                  ?<div style={{color:"#7a4a10",fontSize:"0.84rem",padding:"0.5rem 0"}}>No classes today — enjoy the break! 🎉</div>
+                  :todayCls.map((s,i)=>(
+                    <div key={i} onClick={()=>setView(s.course.id)}
+                      style={{display:"flex",gap:10,alignItems:"center",padding:"0.55rem 0.7rem",borderRadius:8,background:s.course.bg,border:`1px solid ${s.course.border}`,marginBottom:6,cursor:"pointer"}}>
+                      <div style={{width:3,height:34,background:s.course.color,borderRadius:2,flexShrink:0}} />
+                      <div>
+                        <div style={{color:s.course.color,fontWeight:700,fontSize:"0.84rem"}}>{s.course.code}</div>
+                        <div style={{color:"#9ca3af",fontSize:"0.72rem"}}>{s.start} – {s.end}</div>
+                      </div>
+                    </div>
+                  ))}
+              </div>
+
+              {/* Priority tasks */}
+              <div style={{...card,padding:"1rem 1.2rem"}}>
+                <div style={{color:"#d4a017",fontWeight:700,fontSize:"0.88rem",marginBottom:10}}>🔥 Priority Tasks</div>
+                {priority.length===0
+                  ?<div style={{color:"#7a4a10",fontSize:"0.84rem",padding:"0.5rem 0"}}>All caught up! No urgent tasks. 🎉</div>
+                  :priority.map(t=>{
+                    const c=COURSES.find(x=>x.id===t.courseId);
+                    return (
+                      <div key={t.id} style={{display:"flex",gap:8,alignItems:"center",padding:"0.45rem 0.6rem",borderRadius:8,border:"1px solid rgba(212,160,23,0.08)",background:"rgba(212,160,23,0.03)",marginBottom:5}}>
+                        <div style={{width:3,height:28,background:c?.color||"#d4a017",borderRadius:2,flexShrink:0}} />
+                        <div style={{flex:1,minWidth:0}}>
+                          <div style={{color:"#e5e7eb",fontSize:"0.8rem",fontWeight:500,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{t.title}</div>
+                          <div style={{color:"#7a4a10",fontSize:"0.68rem"}}>{c?.code} · {t.dueDate?fmtDate(t.dueDate):"No date"}</div>
+                        </div>
+                        <Chip text={t.priority} color={P_CLR[t.priority]} bg={P_BG[t.priority]} />
+                      </div>
+                    );
+                  })}
+              </div>
+            </div>
+
+            {/* Course progress */}
+            <div style={{...card,padding:"1rem 1.2rem",marginBottom:"1.2rem"}}>
+              <div style={{color:"#d4a017",fontWeight:700,fontSize:"0.88rem",marginBottom:10}}>📚 Course Progress</div>
+              <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(265px,1fr))",gap:"0.65rem"}}>
+                {COURSES.map(c=>{
+                  const cp=getCp(c.id),ct=tasks.filter(t=>t.courseId===c.id);
+                  return (
+                    <div key={c.id} onClick={()=>setView(c.id)}
+                      style={{padding:"0.8rem",borderRadius:10,background:c.bg,border:`1px solid ${c.border}`,cursor:"pointer",transition:"transform 0.15s"}}
+                      onMouseEnter={e=>e.currentTarget.style.transform="translateY(-2px)"}
+                      onMouseLeave={e=>e.currentTarget.style.transform=""}>
+                      <div style={{display:"flex",justifyContent:"space-between",marginBottom:6}}>
+                        <div>
+                          <div style={{color:c.color,fontWeight:700,fontSize:"0.84rem"}}>{c.code}</div>
+                          <div style={{color:"#7a4a10",fontSize:"0.68rem"}}>{ct.filter(t=>t.status==="Completed").length}/{ct.length} done</div>
+                        </div>
+                        <span style={{color:c.color,fontWeight:800,fontSize:"1.1rem"}}>{cp}%</span>
+                      </div>
+                      <Bar pct={cp} color={c.color} h={5} />
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Upcoming deadlines */}
+            <div style={{...card,padding:"1rem 1.2rem"}}>
+              <div style={{color:"#d4a017",fontWeight:700,fontSize:"0.88rem",marginBottom:10}}>⏰ Upcoming Deadlines</div>
+              {upcoming.length===0
+                ?<div style={{color:"#7a4a10",fontSize:"0.84rem"}}>No upcoming deadlines. 🎉</div>
+                :upcoming.map(t=>{
+                  const c=COURSES.find(x=>x.id===t.courseId);
+                  const d=daysLeft(t.dueDate);
+                  return (
+                    <div key={t.id} style={{display:"flex",alignItems:"center",gap:10,padding:"0.55rem 0.7rem",borderRadius:8,border:"1px solid rgba(212,160,23,0.08)",background:"rgba(212,160,23,0.02)",marginBottom:5}}>
+                      <div style={{width:3,height:34,background:c?.color||"#d4a017",borderRadius:2,flexShrink:0}} />
+                      <div style={{flex:1}}>
+                        <div style={{color:"#e5e7eb",fontSize:"0.83rem",fontWeight:500}}>{t.title}</div>
+                        <div style={{color:"#7a4a10",fontSize:"0.7rem"}}>{c?.code} · {t.type}</div>
+                      </div>
+                      <div style={{textAlign:"right",flexShrink:0}}>
+                        <div style={{color:d<0?"#ef4444":d<=3?"#f97316":d<=7?"#d4a017":"#7a4a10",fontWeight:700,fontSize:"0.76rem"}}>
+                          {d<0?`${Math.abs(d)}d over`:d===0?"Today":d===1?"Tomorrow":`${d}d left`}
+                        </div>
+                        <div style={{color:"#7a4a10",fontSize:"0.68rem"}}>{fmtDate(t.dueDate)}</div>
+                      </div>
+                    </div>
+                  );
+                })}
+            </div>
+          </div>
+        );
+      };
+
+      // ── SCHEDULE ──
+      const Schedule = () => {
+        const days=["Monday","Tuesday","Wednesday","Thursday","Friday"];
+        const slots={};days.forEach(d=>slots[d]=[]);
+        COURSES.forEach(c=>c.schedule.forEach(s=>{if(slots[s.day])slots[s.day].push({...s,course:c});}));
+        days.forEach(d=>slots[d].sort((a,b)=>a.start.localeCompare(b.start)));
+        return (
+          <div style={{padding:"1.5rem 1.75rem"}}>
+            <h2 style={{color:"#f5c518",fontWeight:800,fontSize:"1.3rem",marginBottom:4}}>📅 Weekly Schedule</h2>
+            <p style={{color:"#7a4a10",fontSize:"0.8rem",marginBottom:"1.25rem"}}>Seneca Polytechnic · CST Program · Summer 2026</p>
+            <div style={{display:"grid",gridTemplateColumns:"repeat(5,1fr)",gap:"0.75rem"}}>
+              {days.map(d=>{
+                const isToday=d===todayDow();
+                return (
+                  <div key={d}>
+                    <div style={{fontWeight:700,fontSize:"0.76rem",marginBottom:8,textAlign:"center",textTransform:"uppercase",letterSpacing:"0.07em",
+                      color:isToday?"#f5c518":"#7a4a10",borderBottom:`2px solid ${isToday?"#d4a017":"rgba(212,160,23,0.12)"}`,paddingBottom:6}}>
+                      {d.slice(0,3)}{isToday?" · TODAY":""}
+                    </div>
+                    {slots[d].length===0
+                      ?<div style={{minHeight:65,background:"rgba(212,160,23,0.02)",borderRadius:10,border:"1px dashed rgba(212,160,23,0.1)",display:"flex",alignItems:"center",justifyContent:"center"}}>
+                        <span style={{color:"#4a2010",fontSize:"0.7rem"}}>Free</span>
+                       </div>
+                      :slots[d].map((s,i)=>(
+                        <div key={i} onClick={()=>setView(s.course.id)}
+                          style={{background:s.course.bg,border:`1px solid ${s.course.border}`,borderRadius:10,padding:"0.7rem",marginBottom:8,cursor:"pointer",transition:"transform 0.12s"}}
+                          onMouseEnter={e=>e.currentTarget.style.transform="scale(1.02)"}
+                          onMouseLeave={e=>e.currentTarget.style.transform=""}>
+                          <div style={{color:s.course.color,fontWeight:700,fontSize:"0.8rem",marginBottom:3}}>{s.course.code}</div>
+                          <div style={{color:"#9ca3af",fontSize:"0.69rem"}}>{s.start}</div>
+                          <div style={{color:"#7a4a10",fontSize:"0.67rem"}}>– {s.end}</div>
+                        </div>
+                      ))}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        );
+      };
+
+      // ── ALL TASKS ──
+      const AllTasks = () => {
+        const sS={background:"#1c0606",border:"1px solid rgba(212,160,23,0.12)",borderRadius:7,padding:"6px 10px",color:"#a37820",fontSize:"0.78rem"};
+        return (
+          <div style={{padding:"1.5rem 1.75rem",maxWidth:940}}>
+            <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:"1rem",flexWrap:"wrap",gap:8}}>
+              <h2 style={{color:"#f5c518",fontWeight:800,fontSize:"1.3rem"}}>📋 All Tasks</h2>
+              <button onClick={()=>setModal({mode:"add",courseId:null,task:null})}
+                style={{background:"linear-gradient(135deg,#dc2626,#991b1b)",border:"none",color:"#fff",padding:"0.45rem 1.2rem",borderRadius:8,cursor:"pointer",fontWeight:700,fontSize:"0.85rem"}}>+ Add Task</button>
+            </div>
+            <div style={{display:"flex",flexWrap:"wrap",gap:6,marginBottom:"0.85rem"}}>
+              <input value={search} onChange={e=>setSearch(e.target.value)} placeholder="🔍 Search tasks..."
+                style={{background:"#1c0606",border:"1px solid rgba(212,160,23,0.12)",borderRadius:7,padding:"6px 12px",color:"#e5e7eb",fontSize:"0.8rem",minWidth:160}} />
+              <select value={fCourse} onChange={e=>setFCourse(e.target.value)} style={sS}>
+                <option value="All">All Courses</option>{COURSES.map(c=><option key={c.id} value={c.id}>{c.code}</option>)}
+              </select>
+              <select value={fStatus} onChange={e=>setFStatus(e.target.value)} style={sS}>
+                <option value="All">All Statuses</option>{STATUSES.map(s=><option key={s}>{s}</option>)}
+              </select>
+              <select value={fType} onChange={e=>setFType(e.target.value)} style={sS}>
+                <option value="All">All Types</option>{TYPES.map(t=><option key={t}>{t}</option>)}
+              </select>
+              <select value={fPriority} onChange={e=>setFPriority(e.target.value)} style={sS}>
+                <option value="All">All Priorities</option>{PRIORITIES.map(p=><option key={p}>{p}</option>)}
+              </select>
+            </div>
+            <div style={{color:"#7a4a10",fontSize:"0.76rem",marginBottom:8}}>{filtered.length} task{filtered.length!==1?"s":""}</div>
+            {filtered.length===0
+              ?<div style={{textAlign:"center",padding:"3rem",color:"#7a4a10",background:"#1c0606",borderRadius:12}}>No tasks match your filters.</div>
+              :filtered.map(t=>(
+                <TaskRow key={t.id} task={t}
+                  onToggle={()=>toggleTask(t.id)}
+                  onEdit={()=>setModal({mode:"edit",courseId:t.courseId,task:t})}
+                  onDelete={()=>deleteTask(t.id)} />
+              ))}
+          </div>
+        );
+      };
+
+      const renderContent = () => {
+        if(view==="dashboard") return <Dashboard />;
+        if(view==="schedule")  return <Schedule />;
+        if(view==="all-tasks") return <AllTasks />;
+        if(COURSES.find(c=>c.id===view)) return (
+          <CourseView courseId={view} tasks={tasks} toggleTask={toggleTask} deleteTask={deleteTask}
+            setModal={setModal} courseNotes={courseNotes} setCourseNotes={setCourseNotes}
+            instructors={instructors} setInstructors={setInstructors} />
+        );
+        return <Dashboard />;
+      };
+
+      const W = collapsed?52:218;
+
+      return (
+        <div style={{display:"flex",height:"100vh",background:"#150303",color:"#e5e7eb",overflow:"hidden"}}>
+
+          {/* ── SIDEBAR ── */}
+          <div style={{width:W,background:"#110202",borderRight:"1px solid rgba(212,160,23,0.1)",height:"100vh",display:"flex",flexDirection:"column",transition:"width 0.2s",flexShrink:0,overflow:"hidden"}}>
+            <div style={{padding:"0.9rem 0.7rem",borderBottom:"1px solid rgba(212,160,23,0.1)",display:"flex",alignItems:"center",gap:9,minHeight:52}}>
+              <div style={{width:30,height:30,background:"linear-gradient(135deg,#dc2626,#7f1d1d)",borderRadius:8,display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0,fontSize:15}}>🎓</div>
+              {!collapsed&&<div>
+                <div style={{color:"#f5c518",fontWeight:800,fontSize:"0.88rem",lineHeight:1.2,whiteSpace:"nowrap"}}>Seneca</div>
+                <div style={{color:"#4a2010",fontSize:"0.65rem",whiteSpace:"nowrap"}}>Summer 2026</div>
+              </div>}
+            </div>
+            <div style={{flex:1,padding:"0.4rem",overflowY:"auto",overflowX:"hidden"}}>
+              {[{id:"dashboard",icon:"🏠",label:"Dashboard"},{id:"schedule",icon:"📅",label:"Schedule"},{id:"all-tasks",icon:"📋",label:"All Tasks"}].map(n=>(
+                <button key={n.id} onClick={()=>setView(n.id)}
+                  style={{width:"100%",display:"flex",alignItems:"center",gap:9,padding:"0.5rem 0.65rem",borderRadius:8,border:"none",cursor:"pointer",marginBottom:2,
+                    background:view===n.id?"rgba(212,160,23,0.15)":"transparent",
+                    color:view===n.id?"#f5c518":"#7a4a10",fontWeight:view===n.id?700:400,fontSize:"0.82rem",textAlign:"left"}}>
+                  <span style={{fontSize:14,flexShrink:0}}>{n.icon}</span>
+                  {!collapsed&&<span style={{whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{n.label}</span>}
+                </button>
+              ))}
+              {!collapsed&&<div style={{color:"#4a2010",fontWeight:700,fontSize:"0.62rem",padding:"0.7rem 0.65rem 0.25rem",textTransform:"uppercase",letterSpacing:"0.07em"}}>Courses</div>}
+              <div style={{height:collapsed?6:0}} />
+              {COURSES.map(c=>(
+                <button key={c.id} onClick={()=>setView(c.id)}
+                  style={{width:"100%",display:"flex",alignItems:"center",gap:9,padding:"0.42rem 0.65rem",borderRadius:8,border:"none",cursor:"pointer",marginBottom:2,
+                    background:view===c.id?c.bg:"transparent",
+                    color:view===c.id?c.color:"#7a4a10",fontSize:"0.79rem",fontWeight:view===c.id?700:400,textAlign:"left"}}>
+                  <div style={{width:7,height:7,borderRadius:"50%",background:c.color,flexShrink:0}} />
+                  {!collapsed&&<span style={{whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{c.code}</span>}
+                </button>
+              ))}
+            </div>
+            <button onClick={()=>setCollapsed(s=>!s)}
+              style={{margin:"0.4rem",background:"rgba(212,160,23,0.06)",border:"1px solid rgba(212,160,23,0.12)",borderRadius:8,color:"#7a4a10",cursor:"pointer",padding:"0.4rem",fontSize:"0.72rem",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}>
+              {collapsed?"→":"←"}
+            </button>
+          </div>
+
+          {/* ── MAIN ── */}
+          <div style={{flex:1,display:"flex",flexDirection:"column",overflow:"hidden"}}>
+            {/* Top bar */}
+            <div style={{background:"#110202",borderBottom:"1px solid rgba(212,160,23,0.1)",padding:"0.55rem 1.5rem",display:"flex",justifyContent:"space-between",alignItems:"center",flexShrink:0}}>
+              <div style={{color:"#7a4a10",fontSize:"0.76rem"}}>
+                CST Diploma · <span style={{color:"#d4a017",fontWeight:700}}>Summer 2026</span> · {COURSES.length} Courses
+              </div>
+              <div style={{display:"flex",gap:7,alignItems:"center",flexWrap:"wrap"}}>
+                <span style={{background:"rgba(245,197,24,0.1)",border:"1px solid rgba(245,197,24,0.22)",color:"#f5c518",fontSize:"0.66rem",padding:"2px 8px",borderRadius:20,fontWeight:700}}>{done} Done</span>
+                <span style={{background:"rgba(212,160,23,0.1)",border:"1px solid rgba(212,160,23,0.22)",color:"#d4a017",fontSize:"0.66rem",padding:"2px 8px",borderRadius:20,fontWeight:700}}>{pend} Pending</span>
+                <span style={{background:"rgba(220,38,38,0.1)",border:"1px solid rgba(220,38,38,0.22)",color:"#f87171",fontSize:"0.66rem",padding:"2px 8px",borderRadius:20,fontWeight:700}}>{pct}%</span>
+                <span style={{color:"#4a2010",fontSize:"0.73rem"}}>{new Date().toLocaleDateString("en-CA",{month:"short",day:"numeric",year:"numeric"})}</span>
+              </div>
+            </div>
+            <div style={{flex:1,overflowY:"auto",background:"#150303"}}>{renderContent()}</div>
+          </div>
+
+          {modal&&<Modal m={modal} onClose={()=>setModal(null)} onSave={t=>{modal.mode==="edit"?updateTask(t):addTask(t);}} />}
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+  </script>
+</body>
+</html>
